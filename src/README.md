@@ -2,7 +2,7 @@
 
 `habitree` 패키지입니다. 설치할 때 따라오는 것이 없도록 Python 표준 라이브러리만으로 짰습니다.
 
-- 마지막 갱신: 2026-10-28
+- 마지막 갱신: 2026-12-31
 
 ```
 habitree/
@@ -14,7 +14,8 @@ habitree/
 │   ├── models.py  verify.py  # 모델 배분과 검증(v0.3)
 │   ├── map.py  mcp.py        # 코드 색인과 MCP 서버(v0.4)
 │   ├── audit.py  bench.py    # 세션 기록 분석과 전후 측정(v0.5)
-│   └── refactor.py           # 리팩토링 제안(v0.6)
+│   ├── refactor.py           # 리팩토링 제안(v0.6)
+│   └── tools.py              # 되풀이하는 일을 도구로
 ├── core/             # 여러 명령이 함께 쓰는 코드
 │   ├── io.py         # UTF-8·LF 원자적 쓰기, 표준 입출력
 │   ├── paths.py      # NFC 경로 키, 글롭, git 파일 목록

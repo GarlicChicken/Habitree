@@ -74,6 +74,27 @@ class TestRuleDB(TempProject):
         self.assertIn("--budget 0", cut)
         self.assertIn("[필수", cut)
 
+    def test_budget_keeps_the_newest_correction_and_says_what_is_left_out(self):
+        self.init()
+        text = "모듈 {0}의 값은 helper_{0}()로 만들고 직접 계산하지 않는다. 잘못된 입력은 RangeError를 던진다."
+        db = json.loads(self.read(".habitree/rules.json"))
+        code, _, err = self.cli("rules", "add", "--scope", "code", "--aspect", "structure", "--rule", text.format(0),
+                                "--why", "팀 규칙", "--feedback", "x")
+        self.assertEqual(code, 0, err)
+        db = json.loads(self.read(".habitree/rules.json"))
+        one = db["rules"][0]
+        db["rules"] = [dict(one, id=f"code.r{i}", rule=text.format(i), feedback=[{"date": "2026-01-01", "note": "x"}])
+                       for i in range(60)]
+        self.write(".habitree/rules.json", json.dumps(db, ensure_ascii=False))
+        code, out, err = self.cli("rules", "add", "--scope", "code", "--aspect", "quality", "--force", "--rule",
+                                  "전화번호는 formatPhone()으로 하이픈을 넣어 표시하고 직접 자르지 않는다. 잘못된 번호도 던진다.",
+                                  "--why", "방금 바로잡힘", "--feedback", "하이픈 넣어 줘")
+        self.assertEqual(code, 0, err)
+        agents = self.read("AGENTS.md")
+        self.assertIn("formatPhone", agents)
+        self.assertIn("habitree rules brief global --budget 0", agents)
+        self.assertRegex(out, r"\d+개가 실리지 않았습니다: code\.r")
+
     def test_similar(self):
         d = self.db()
         sims = d.similar("같은 파일을 여러 번 조금씩 고치지 않는다")

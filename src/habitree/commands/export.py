@@ -75,7 +75,7 @@ def agents_block(ctx, db):
     return text + ("\n\n" + MUST_HEAD[lang] + "\n" + body if body else "")
 
 
-def lean_block(ctx, db):
+def lean_block(ctx, db, left_out=None):
     """걷어낸 판: 핵심 세 줄 + 이 프로젝트에서 쌓인 규칙만(꾸러미의 일반 규칙은 빼고 기계 점검·훅이 지킨다).
     / Lean: three lines plus only the rules this project grew; generic pack rules are left to checks and hooks."""
     lang = ctx.lang
@@ -98,7 +98,8 @@ def lean_block(ctx, db):
     if not own:
         return text
     view = RuleDB(dict(data, rules=own), db.path)
-    brief = view.brief(["global"], budget=ctx.get("export.brief_budget", 3000), lang=lang, compact=True)
+    brief = view.brief(["global"], budget=ctx.get("export.brief_budget", 3000), lang=lang, compact=True,
+                       left_out=left_out)
     body = brief.split("\n", 1)[1].strip() if "\n" in brief else ""
     return text + ("\n\n" + PROJECT_HEAD[lang] + "\n" + body if body else "")
 

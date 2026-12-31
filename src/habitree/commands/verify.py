@@ -12,6 +12,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,8 @@ import time
 
 from ..core import HabitreeError
 from ..core import io as hio
+from ..core.config import STATE_REL
+from ..core.state import ignore_state
 from ..core.modelpolicy import load_db, normalize_task, policy, record, verify_spec
 from ..core.vendors import parse_cell
 
@@ -27,6 +30,9 @@ SUMMARY = {"ko": "검증 명령(테스트·빌드·린트)을 셸 없이 돌리�
 
 DEFAULT_TIMEOUT = 600
 TAIL = 5
+SHOW = 40  # 실패했을 때 보여 주는 줄 수. 나머지는 기록 파일에서 본다(다시 돌리지 않게)
+TROUBLE = re.compile(r"error|fail|exception|traceback|assert|panic|fatal|not ok\b|✗|✘|오류|실패", re.I)
+CALM = re.compile(r"\b(?:0|no) (?:errors?|fail(?:ed|ures?)?)\b", re.I)
 
 
 def add_arguments(p):
@@ -45,6 +51,34 @@ def _exe(cmd):
     return [found] + cmd[1:] if found else cmd
 
 
+def excerpt(lines, limit=SHOW):
+    """실패 원인이 있을 만한 줄과 둘레, 그리고 끝 줄. 짧으면 전부. / Likely causes with context, plus the tail."""
+    if len(lines) <= limit:
+        return lines
+    keep = set(range(len(lines) - TAIL, len(lines)))
+    for i, line in enumerate(lines):
+        if TROUBLE.search(CALM.sub("", line)):
+            near = set(range(max(0, i - 1), min(len(lines), i + 4)))
+            if len(keep | near) > limit:
+                break
+            keep |= near
+    out, last = [], -1
+    for i in sorted(keep):
+        if i != last + 1:
+            out.append(f"... ({i - last - 1})")
+        out.append(lines[i])
+        last = i
+    return out
+
+
+def save_log(ctx, name, text):
+    """실패한 출력 전체를 남긴다(이름마다 마지막 것 하나). / Keep the full output of the last failure."""
+    ignore_state(ctx.state_dir)
+    rel = f"{STATE_REL}/logs/verify-{re.sub(r'[^0-9A-Za-z가-힣_.-]+', '-', name)}.log"
+    hio.write_text(ctx.p(rel), text)
+    return rel
+
+
 def run_one(ctx, name, cmd, timeout):
     start = time.monotonic()
     status, code, out = "fail", None, b""
@@ -59,9 +93,15 @@ def run_one(ctx, name, cmd, timeout):
     except OSError as e:
         status = "error"
         out = str(e).encode("utf-8", errors="replace")
-    tail = [line for line in hio.read_bytes_text(out).strip().splitlines() if line.strip()][-TAIL:]
-    return {"name": name, "cmd": cmd, "status": status, "ok": status == "pass", "exit": code,
-            "seconds": round(time.monotonic() - start, 2), "tail": tail}
+    text = hio.read_bytes_text(out).strip()
+    lines = [line for line in text.splitlines() if line.strip()]
+    extra = {}
+    if status != "pass":
+        extra = {"lines": excerpt(lines)}
+        if len(lines) > SHOW and getattr(ctx, "state_dir", None):  # bench의 채점은 작업 폴더에 남기지 않는다
+            extra["log"] = save_log(ctx, name, text + "\n")
+    return {**extra, "name": name, "cmd": cmd, "status": status, "ok": status == "pass", "exit": code,
+            "seconds": round(time.monotonic() - start, 2), "tail": lines[-TAIL:]}
 
 
 LABEL = {"pass": {"ko": "합격", "en": "pass"}, "fail": {"ko": "불합격", "en": "fail"},
@@ -109,8 +149,10 @@ def run(args, ctx):
         extra = f" · {'종료 코드' if ko else 'exit'} {r['exit']}" if r["status"] == "fail" else ""
         print(f"  [{label}] {r['name']}  {r['seconds']}{'초' if ko else 's'}{extra}  ({' '.join(r['cmd'])})")
         if not r["ok"]:
-            for line in r["tail"]:
+            for line in r["lines"]:
                 print(f"      {line}")
+            if r.get("log"):
+                print(("      전체 기록(다시 돌리지 말고 여기서): " if ko else "      full output (no need to rerun): ") + r["log"])
     print(("\n  합격 {p} · 불합격 {f}" if ko else "\n  passed {p} · failed {f}").format(p=passed, f=failed))
     if event:
         print(("  기록: " if ko else "  recorded: ") + f"{task} {event['result']} ({event['cell']})")

@@ -266,6 +266,28 @@ class TestRequests(GuardProject):
         self.assertNotIn("correction-to-rule", self.ai(self.prompt("이제 README에 사용법을 한 단락 더해 줘")))
         self.assertNotIn("correction-to-rule", self.ai(self.prompt("좋아")))
 
+    def test_correction_repeat_note_is_short(self):
+        self.prompt("로그인 화면을 만들어 줘")
+        first = self.ai(self.prompt("버튼 글씨가 너무 작아. 조금 더 크게 해 줘"))
+        later = self.ai(self.prompt("그 그림자는 빼는 게 좋겠다"))
+        self.assertIn("--scope code", first)
+        self.assertIn("work.request.correction-to-rule", later)
+        self.assertNotIn("--scope code", later)
+        line = next(x for x in later.splitlines() if "correction-to-rule" in x)  # 다른 규칙의 알림은 빼고 잰다
+        self.assertLess(len(line), 150)
+
+    def test_correction_wording(self):
+        from habitree.guard.detectors import correction_strength, is_correction
+        yes = ["줄임표는 쓰지 말라고 했잖아", "말줄임표는 쓰지 말아줘", "왜 또 영어로 써?", "존댓말로 바꿔", "주석이 너무 많아 줄여",
+               "아이콘 이음새가 어색해", "지금보다 살짝 아래로 내려 줘", "그건 utils에 있는 거 쓰면 되잖아", "커밋은 내가 시킬 때만 해",
+               "버튼 색은 파란색으로 통일해 줘", "Please stop adding comments", "Use tabs, not spaces",
+               "Why did you create a new file?", "This belongs in utils"]
+        no = ["앞으로 일정은 어떻게 돼?", "이미 있는 테스트를 돌려 줘", "이 색이 너무 진해 보여?", "더 좋은 방법이 있어? 짧게 대답만",
+              "I don't know how this works, explain", "The build already has a cache, right?", "배포해 줘", "표로 정리해 줘"]
+        for text in yes + no:
+            with self.subTest(text):
+                self.assertEqual(correction_strength(text, is_correction(text)) > 0, text in yes)
+
     def test_topic_mix_info(self):
         self.prompt("로그인 화면 버튼 색을 파란색으로 바꾸고 테스트를 고쳐 주세요")
         with hstate.session(self.root / ".habitree/state", self.sid) as st:

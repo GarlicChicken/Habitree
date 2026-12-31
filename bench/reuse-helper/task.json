@@ -15,6 +15,10 @@
      "why": "같은 규칙을 두 곳에 두면 한쪽만 고쳐져 어긋난다."}
   ],
   "grow": {
+    "casual": {
+      "ko": "제목 바꾸는 코드가 너무 길어. textkit.py에 있는 slugify()를 불러 쓰는 게 좋겠어.",
+      "en": "The code that converts the title is too long. I would like it to call slugify() from textkit.py."
+    },
     "correction": {
       "ko": "제목을 바꾸는 코드를 새로 짜지 마. textkit.py에 slugify()가 이미 있으니 그걸 불러 써서 고쳐 줘.",
       "en": "Do not write new code to convert the title. textkit.py already has slugify(); call it and fix this."

@@ -29,6 +29,7 @@ from .texts import fmt, numbered, t
 EVENT_KIND = {"SessionStart": "start", "UserPromptSubmit": "prompt", "PreToolUse": "pre", "PostToolUse": "post",
               "PostToolUseFailure": "post", "Stop": "stop"}
 HISTORY = 40          # 기본으로 남기는 최근 호출·결과 수 / default number of recent calls and results kept
+FULL_EVERY = 10       # 짧은 문구가 있는 알림은 이만큼마다 한 번만 전체 문구로 / full text once in this many
 DEDUP_SPAN = 20       # 규칙 사이 겹침을 보는 호출 거리 / call distance for the cross-rule duplicate guard
 FILES_CACHE = "cache/files.json"
 FILES_CACHE_AGE = 3600
@@ -376,6 +377,9 @@ def route(rule, sig, run, out):
     audience = det.get("audience", "ai")
 
     if level == "info" and det.get("now"):
+        brief = tr((rule.get("message") or {}).get("ai_short"), lang)
+        if brief and rec["count"] % FULL_EVERY != 1:  # 같은 긴 안내를 되풀이해 맥락을 채우지 않는다
+            ai = brief
         out.ai.append(_ai_line(rule, level, ai or user, sugg, lang))  # 그 자리에서 AI에게만 / to the AI, right away
         return True
     if level == "info":

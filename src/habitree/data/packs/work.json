@@ -1,6 +1,6 @@
 {
   "pack": "work",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "about": {
     "ko": "작업 중 비효율을 먼저 알리는 감지 규칙과 위임 예외",
     "en": "Detection rules that warn about inefficient work early, and delegation"
@@ -543,8 +543,8 @@
       "check": {
         "type": "auto",
         "how": {
-          "ko": "UserPromptSubmit 훅이 세션의 첫 요청이 아닌 메시지에서 바로잡는 말(…하지 마, 대신, …써야 해, …하기로 했어, 이미 있어, 아니 등)을 보면 그때 AI에게 알린다.",
-          "en": "The UserPromptSubmit hook notes it to the AI when a message after the first one in a session carries correcting words (don't, instead, should use, we decided, already has, no, and so on)."
+          "ko": "UserPromptSubmit 훅이 세션의 첫 요청이 아닌 메시지에서 바로잡거나 고쳐 달라는 말(…하지 마, 말고, …해야 해, 너무 …, 조금 더 …, 빼는 게 좋겠다 등)을 보면 그때 AI에게 알린다. 정말 바로잡는 말인지는 AI가 맥락으로 판단한다.",
+          "en": "The UserPromptSubmit hook notes it to the AI when a message after the first one in a session carries correcting or adjusting words (don't, instead, should use, too much, we decided, no, and so on). The agent judges from context whether it really is a correction."
         }
       },
       "detect": {
@@ -554,7 +554,7 @@
         "severity": "info",
         "now": true,
         "repeat": "once_per_streak",
-        "max_per_session": 5,
+        "max_per_session": 40,
         "audience": "ai",
         "params": {
           "transcript_bytes": 4000
@@ -562,8 +562,12 @@
       },
       "message": {
         "ai": {
-          "ko": "이 말이 앞선 결과를 바로잡거나 지킬 방식을 알려 준 것이라면, 고친 뒤 무엇을 쓰고 무엇을 하지 않는지 구체적으로 규칙에 남긴다(다음 세션 지침에 실린다): `habitree rules add --scope code --aspect structure --rule \"…\" --why \"…\" --feedback \"…\"`. 관점은 quality·process도 된다. 비슷한 규칙이 있으면 add가 알려 주니 미리 찾지 않는다. 아니면 넘어간다.",
-          "en": "If this corrects earlier work or states a convention, fix it, then record a specific rule (what to use, what not to do): `habitree rules add --scope code --aspect structure --rule \"…\" --why \"…\" --feedback \"…\"`. Aspect may be quality or process; add reports similar rules. Otherwise ignore this."
+          "ko": "앞선 결과를 바로잡거나 지킬 방식을 알려 준 말이고 다음 작업에도 통할 지적이면, 고친 뒤 무엇을 쓰고 무엇을 하지 않는지 구체적으로 남긴다: `habitree rules add --scope code --aspect structure --rule \"…\" --why \"…\" --feedback \"…\"`. 관점은 quality·process도 된다. 비슷한 규칙은 add가 알려 준다. 이번만의 조정이나 새 요청이면 넘어간다.",
+          "en": "If this corrects earlier work or states a convention that will matter again, fix it, then record what to use and what not to do: `habitree rules add --scope code --aspect structure --rule \"…\" --why \"…\" --feedback \"…\"` (or quality, process). Skip one-off tweaks and new requests."
+        },
+        "ai_short": {
+          "ko": "다음에도 통할 지적이면 고친 뒤 규칙으로 남긴다(rules add, 같은 지적이면 rules hit). 아니면 넘어간다.",
+          "en": "If this correction will matter again, record it (rules add, or rules hit if repeated). Otherwise skip."
         }
       },
       "on_delegate": "nudge"

@@ -157,6 +157,13 @@ def latest(state_dir):
     return best
 
 
+def ignore_state(state_dir):
+    """init 전인 프로젝트에서도 상태 폴더가 git에 올라가지 않게. / Keep the state folder out of git."""
+    ignore = Path(state_dir) / ".gitignore"
+    if not ignore.exists():
+        hio.write_text(ignore, "*\n")
+
+
 def cleanup(state_dir, days=7):
     """며칠 지난 세션 파일과 남은 잠금 파일을 지운다. / Remove old session files."""
     folder = sessions_dir(state_dir)

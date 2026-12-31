@@ -32,13 +32,25 @@ CORRECTION = [
 # 차분한 정정과 지켜야 할 방식을 알려 주는 말. 불만이 드러나지 않아도 바로잡는 말이다.
 # / Calm corrections and stated conventions, which carry no frustration but still correct the work.
 GUIDANCE = [
-    r"지\s*(?:마|말고|말아)(?![가-힣])", r"말고(?![가-힣])", r"대신(?:에)?(?![가-힣])",
-    r"(?:써|해|맞춰|따라|넣어|빼)야\s*(?:해|돼|지|하|한다|합니다|돼요|해요)", r"기로\s*(?:했|한|정했)",
-    r"(?:이미|벌써)\s*있", r"앞으로(?:는)?(?![가-힣])", r"다음부터", r"(?:항상|늘|절대)\s",
-    r"\bdon'?t\b", r"\binstead\b", r"\b(?:should|must)\s+(?:use|be|call|throw|return)\b",
+    r"지\s*(?:마|말)", r"말고(?![가-힣])", r"말라", r"대신(?:에)?(?![가-힣])",
+    r"(?:써|해|맞춰|따라|넣어|빼|둬|여|이어)야\s*(?:해|돼|되|지|하|한다|할|합니다|돼요|해요)", r"해야지", r"기로\s*(?:했|한|정했)",
+    r"(?:이미|벌써)\s*있(?!는)", r"앞으로(?:는|도)(?![가-힣])", r"다음부터(?:는)?(?=\s*[^\s]*\s*(?:지|마|꼭|이렇게))", r"(?:항상|늘|절대)\s",
+    r"(?:할|시킬|일|한)\s*때만", r"(?:되|하|있|했)잖",
+    r"\bdon'?t\b(?<!\bI don't)(?<!\bI dont)", r"\binstead\b", r"\b(?:should|must)\s+(?:use|be|call|throw|return)\b",
     r"\bwe\s+(?:always|never|use|decided)\b", r"\bfrom\s+now\s+on\b", r"\bnext\s+time\b",
-    r"\balready\s+(?:has|have|exists?)\b",
+    r"\balready\s+(?:has|have|exists?)\b(?!.*\?)", r"\bstop\s+\w+ing\b", r",\s*not\s", r"\bbelongs?\s+in\b",
 ]
+# 결과를 보고 고쳐 달라는 말. 실제 대화의 정정은 "하지 마"보다 "너무 …해", "조금 더 …", "빼는 게 좋겠다"가 많다.
+# 새 요청에도 나오는 말이라 AI가 맥락으로 판단하게 한다. / Adjustments after seeing a result; the agent judges.
+ADJUST = [
+    r"너무", r"(?:조금|좀|약간)\s*만?\s*(?:더|덜)", r"지금\s*보다", r"어색", r"아쉽|아쉬", r"별로", r"불필요", r"필요\s*없",
+    r"이상(?:해|하게|하네)", r"(?:빼|없애|줄이|줄여|낮추|키우|키워)(?:줘|주고|자|는\s*게|고|\s*주)", r"아니라|아니다",
+    r"[았었했]으면", r"으면\s*좋|면\s*좋겠", r"는\s*게\s*(?:좋|맞|낫)", r"안\s*(?:써|쓰|맞|돼|되)", r"통일", r"(?:으로|로)\s*바꿔",
+    r"\btoo\s+\w+", r"\b(?:avoid|rather\s+than|not\s+quite)\b",
+]
+# 물음 꼴이어도 바로잡는 말 / corrections phrased as questions
+REPROACH = lazy_re(r"왜\s.*(?:했|썼|써|만들|바꿨|바꾸)|쓰면\s*되잖|\bwhy\s+(?:did|are|do)\s+you\b", re.I)
+SHORT_ANSWER = lazy_re(r"대답만(?:\s*해\s*줘?)?[.\s]*$")
 ACK = lazy_re(r"^(?:응|어|네|넵|예|ㅇㅇ|ㅇㅋ|오케이|좋아|좋아요|좋습니다|고마워|감사합니다|감사|계속|진행|진행해|해 줘|해줘|"
                  r"go|ok|okay|yes|yep|yeah|sure|thanks|thank you|continue|proceed|lgtm|y)[\s.!~]*$", re.I)
 
@@ -76,6 +88,23 @@ def is_correction(text, rule=None):
 
 def is_ack(text):
     return bool(ACK.match((text or "").strip()))
+
+
+def only_asks(text):
+    """묻기만 하는 말인가: 한 문장짜리 물음이나 '짧게 대답만'. / Just a question, not a correction."""
+    text = (text or "").strip()
+    if SHORT_ANSWER.search(text):
+        return True
+    return text.endswith("?") and len([x for x in re.split(r"[.!?\n]+\s*", text) if x]) <= 1
+
+
+def correction_strength(text, corrected=False, markers=None):
+    """바로잡는 말로 볼 표현이 몇 가지 나왔나(0이면 아님). / How many correcting expressions appear."""
+    text = text or ""
+    n = int(bool(corrected)) + int(bool(REPROACH.search(text)))
+    if not n and only_asks(text):
+        return 0
+    return n + sum(1 for p in (markers or GUIDANCE + ADJUST) if re.search(p, text, re.I))
 
 
 def _h(parts):
@@ -291,8 +320,7 @@ def correction_to_rule(rule, run):
         return None
     if len(prompts) < 2 and ev.transcript_bytes < param(rule, "transcript_bytes", 4000):
         return None  # 세션의 첫 요청은 바로잡는 말이 아니다 / a session's first request corrects nothing
-    text = ev.prompt or ""
-    n = int(bool(cur.get("corr"))) + sum(1 for p in param(rule, "markers", GUIDANCE) if re.search(p, text, re.I))
+    n = correction_strength(ev.prompt, cur.get("corr"), param(rule, "markers", None))
     if n < threshold(rule, 1):  # 반응으로 기준이 오르면 표현이 더 많이 걸려야 알린다 / tuned by votes
         return None
     return signal(n, f"rec:{cur.get('i')}", {})

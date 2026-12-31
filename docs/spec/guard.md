@@ -36,7 +36,7 @@ AI 도구의 훅이 `habitree hook <이벤트>`를 부릅니다. 엔진은 훅 �
 | `code.structure.copy-block` | 복사 코드 | 새로 들어간 줄을 정리해 6줄씩 해시, 다른 파일과 비교 | 도구 뒤 | 6줄, 파일 400개·파일당 256KiB 상한 | 있는 코드 불러 쓰기 |
 | `work.context.big-output` | 큰 결과 | 도구 결과의 글자 수 | 도구 뒤 | 20,000자 | 검색 뒤 필요한 범위만 |
 | `work.request.split` | 요청 쪼개 보내기 | 40자 이하 요청이 5분 안에(대답 한 마디·/명령 제외) | 요청 | 3개 | 원하는 것·조건·끝 기준을 한 메시지로 |
-| `work.request.correction-to-rule` | 바로잡는 말 | 세션 첫 요청이 아닌 메시지에 바로잡는 말(…하지 마, 대신, …써야 해, …하기로 했어, 아니 등) | 요청 | 1번, 그때 AI에게 | 고친 뒤 규칙으로 남기기 |
+| `work.request.correction-to-rule` | 바로잡는 말 | 세션 첫 요청이 아닌 메시지에 바로잡거나 고쳐 달라는 말(…하지 마, 말고, …해야 해, 너무 …, 조금 더 …, 빼는 게 좋겠다 등). 묻기만 하는 말은 뺌. 정말 바로잡는 말인지는 AI가 맥락으로 판단 | 요청 | 1번, 그때 AI에게(두 번째부터 짧게) | 고친 뒤 규칙으로 남기기 |
 | `work.request.repeat-correction` | 같은 지적 거듭 | 정정 표현이 같은 주제로 이어짐 | 요청 | 2번 | 배운 것을 담아 새로 시작, 규칙으로 남기기 |
 | `work.context.topic-mix` | 한 세션에 여러 주제 | 긴 세션에서 새 요청 낱말이 앞 요청과 거의 안 겹침 | 요청 | 30턴 또는 기록 1MB(정보) | 새 대화로 |
 | `work.verify.run-before-done` | 검증 없이 끝 | 수정은 있었는데 설정 `verify` 명령 실행 0번 | 끝 | 수정 1번 이상(정보) | 검증 한 번 |
@@ -104,6 +104,7 @@ Claude Code 데스크톱 앱은 Stop 말고는 `systemMessage`를 보여 주지 
 | `detect.now` | 정보 등급이라도 답 끝까지 모으지 않고 그때 AI에게 알림 |
 | `detect.params` | 감지기별 값(창 길이, 최소 줄 수 등) |
 | `message.ai`, `message.user`, `message.suggest` | 문구(두 언어), `{n}` 같은 자리표시자 |
+| `message.ai_short` | `detect.now` 알림이 되풀이될 때 쓰는 짧은 문구(10번에 한 번은 전체 문구) |
 | `on_delegate` | 위임 중 처리 `skip`·`ask`·`nudge` |
 | `votes` | 반응 기록 `useful`·`miss`·`off` |
 
@@ -193,7 +194,7 @@ All thresholds are starting values read from each rule's `detect`. They change p
 | `code.structure.copy-block` | Copied code | New lines trimmed and hashed in 6 line windows, compared with other files | After tool | 6 lines, limits of 400 files and 256 KiB per file | Call the existing code |
 | `work.context.big-output` | Large result | Characters in the tool result | After tool | 20,000 | Search, then read only the range needed |
 | `work.request.split` | Split requests | Prompts of 40 chars or fewer within 5 minutes (acknowledgements and / commands excluded) | Prompt | 3 | One message with goal, conditions and finish line |
-| `work.request.correction-to-rule` | A correction | Correcting words (don't, instead, should use, we decided, no, and so on) in a message after the session's first | Prompt | 1, to the AI right away | Fix it and record a rule |
+| `work.request.correction-to-rule` | A correction | Correcting or adjusting words (don't, instead, should use, too much, we decided, no, and so on) in a message after the session's first, plain questions excluded; the agent judges from context | Prompt | 1, to the AI right away (short from the second on) | Fix it and record a rule |
 | `work.request.repeat-correction` | Same correction again | Correction phrases on the same topic | Prompt | 2 | Start fresh with what was learned; record a rule |
 | `work.context.topic-mix` | Several topics in one session | In a long session, the new prompt shares almost no words with earlier ones | Prompt | 30 turns or a 1 MB transcript (info) | New conversation |
 | `work.verify.run-before-done` | Done without verifying | Edits happened but the configured `verify` command never ran | End | 1 edit or more (info) | Run verify once |

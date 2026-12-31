@@ -104,6 +104,7 @@
           "properties": {
             "user": {"$ref": "#/$defs/text"},
             "ai": {"$ref": "#/$defs/text"},
+            "ai_short": {"$ref": "#/$defs/text"},
             "suggest": {"type": "array", "items": {"$ref": "#/$defs/text"}}
           }
         },

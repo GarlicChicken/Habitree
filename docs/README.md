@@ -2,7 +2,7 @@
 
 Habitree가 어떻게 일하는지를 정한 문서입니다. 코드는 이 문서를 따라가고, 다른 언어로 엔진을 새로 만들 때도 이 문서가 기준이 됩니다.
 
-- 마지막 갱신: 2026-10-28
+- 마지막 갱신: 2026-12-31
 
 | 문서 | 내용 |
 |---|---|
@@ -15,6 +15,7 @@ Habitree가 어떻게 일하는지를 정한 문서입니다. 코드는 이 문�
 | [spec/audit.md](spec/audit.md) | 세션 기록 분석 |
 | [spec/bench.md](spec/bench.md) | 규칙을 켜고 끈 전후 비교 측정 |
 | [spec/refactor.md](spec/refactor.md) | 리팩토링 제안: 덜어내기 먼저, 규모는 상황에 맞춰 |
+| [spec/tools.md](spec/tools.md) | 되풀이하는 일을 도구로, 실패한 검증의 발췌 |
 | [spec/conformance.md](spec/conformance.md) | 적합성 시험 |
 
 ---
@@ -34,4 +35,5 @@ The documents that define how Habitree works. The code follows them, and they ar
 | [spec/audit.md](spec/audit.md) | Session audit |
 | [spec/bench.md](spec/bench.md) | Before/after benchmark with rules on and off |
 | [spec/refactor.md](spec/refactor.md) | Refactoring suggestions: removing first, scale fitted to the situation |
+| [spec/tools.md](spec/tools.md) | Turn repeated work into tools; excerpts of failed verification |
 | [spec/conformance.md](spec/conformance.md) | Conformance suite |

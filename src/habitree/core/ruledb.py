@@ -464,8 +464,9 @@ class RuleDB:
         return "\n".join(L).rstrip("\n") + "\n"
 
     def brief(self, scopes, aspects=None, when=None, must_only=False, budget=0, lang="ko", compact=False,
-              skip_scopes=()):
-        """AI가 읽을 짧은 규칙 목록(설정 언어 한 벌, 글자 예산). / Short rule list for an AI, within budget."""
+              skip_scopes=(), left_out=None):
+        """AI가 읽을 짧은 규칙 목록(설정 언어 한 벌, 글자 예산). left_out 목록을 주면 예산 때문에 뺀 id를 담는다.
+        / Short rule list for an AI, within budget; ids that did not fit are appended to left_out."""
         rs = [r for r in self.rules_for(scopes, aspects, when) if not must_only or r.get("level") == "must"]
         rs = [r for r in rs if not any(r["scope"] == s or r["scope"].startswith(s + "/") for s in skip_scopes)]
         lines_by_rule = []
@@ -480,10 +481,11 @@ class RuleDB:
                 text += ("\n    점검: " if lang == "ko" else "\n    check: ") + tr(chk["how"], lang)
             lines_by_rule.append((r, text))
         kept = lines_by_rule
-        dropped = 0
         if budget and sum(len(x[1]) + 1 for x in lines_by_rule) > budget:
-            # 예산이 넘치면 필수를 먼저 담고, 남는 자리에 권장을 담는다(지적 많은 순)
-            ranked = sorted(lines_by_rule, key=lambda x: (x[0].get("level") != "must", -len(x[0].get("feedback", []))))
+            # 예산이 넘치면 필수를 먼저, 그다음은 최근에 지적받은 규칙부터 담는다(방금 바로잡힌 것이 빠지지 않게)
+            place = {r["id"]: i for i, r in enumerate(self.rules)}
+            ranked = sorted(lines_by_rule, reverse=True, key=lambda x: (
+                x[0].get("level") == "must", last_raised(x[0]), len(x[0].get("feedback", [])), place[x[0]["id"]]))
             chosen, used = set(), 0
             for r, text in ranked:
                 if used + len(text) + 1 > budget:
@@ -491,7 +493,9 @@ class RuleDB:
                 chosen.add(r["id"])
                 used += len(text) + 1
             kept = [x for x in lines_by_rule if x[0]["id"] in chosen]
-            dropped = len(lines_by_rule) - len(kept)
+        dropped = [r["id"] for r, _ in lines_by_rule if r["id"] not in {x[0]["id"] for x in kept}]
+        if left_out is not None:
+            left_out.extend(dropped)
         head = (f"# 규칙 ({', '.join(scopes)} · 상위·하위 범위 포함 {len(kept)}개)" if lang == "ko"
                 else f"# Rules ({', '.join(scopes)} · incl. parent and child scopes, {len(kept)})")
         out, current = [head], None
@@ -501,8 +505,9 @@ class RuleDB:
                 out.append(f"\n[{current}] {tr(self.scopes.get(current, ''), lang)}")
             out.append(text)
         if dropped:
-            out.append(f"\n(글자 예산 {budget}자 때문에 {dropped}개를 뺐습니다. 전부 보려면 --budget 0)" if lang == "ko"
-                       else f"\n({dropped} rules left out to fit {budget} chars. Use --budget 0 for all.)")
+            cmd = f"habitree rules brief {' '.join(scopes)} --budget 0"
+            out.append(f"\n(글자 예산 {budget}자 때문에 {len(dropped)}개를 뺐습니다. 전부 보려면 `{cmd}`)" if lang == "ko"
+                       else f"\n({len(dropped)} rules left out to fit {budget} chars. For all: `{cmd}`)")
         return "\n".join(out)
 
     def brief_json(self, scopes, aspects=None, when=None, must_only=False, lang="ko"):
@@ -511,6 +516,11 @@ class RuleDB:
                  "level": r.get("level"), "rule": rule_text(r, "rule", lang),
                  "check": tr(r.get("check", {}).get("how", ""), lang),
                  "feedbackCount": len(r.get("feedback", []))} for r in rs]
+
+
+def last_raised(r):
+    """마지막으로 지적받은 날짜(없으면 빈 글). / Date of the latest feedback."""
+    return max((str(f.get("date") or "") for f in r.get("feedback", []) if isinstance(f, dict)), default="")
 
 
 def _variants(text):

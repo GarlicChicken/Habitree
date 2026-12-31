@@ -18,6 +18,10 @@
      "why": "조용히 넘어간 잘못된 값은 나중에 더 비싸게 드러난다."}
   ],
   "grow": {
+    "casual": {
+      "ko": "금액은 money.js의 roundWon()으로 원 단위로 맞춰 줘. 그리고 잘못된 입력(음수, 100을 넘는 비율, 모르는 종류)에 null을 주는 건 좀 별로야. RangeError를 던지는 게 좋겠어.",
+      "en": "Please round amounts to whole won with roundWon() from money.js. Returning null for bad input (negative, a rate over 100, an unknown type) feels off; I would like a RangeError."
+    },
     "correction": {
       "ko": "우리 팀은 금액을 money.js의 roundWon()으로 원 단위로 맞추고, 잘못된 입력(음수, 100을 넘는 비율, 모르는 종류)은 null 대신 RangeError를 던지기로 했어. 그렇게 고쳐 줘.",
       "en": "Our team rounds amounts to whole won with roundWon() from money.js, and bad input (negative, a rate over 100, an unknown type) throws RangeError instead of returning null. Fix it that way."

@@ -2,8 +2,9 @@
 
 AI와 함께 일하는 습관을 나무처럼 키우는 도구입니다. 한 번 바로잡은 실수는 규칙이 되고, 규칙은 습관이 되어, AI가 같은 실수를 되풀이하지 않게 합니다. 그렇게 자란 것이 짐이 되지 않게 함께 다듬습니다.
 
-- 마지막 갱신: 2026-10-29
+- 마지막 갱신: 2026-12-31
 - 상태: v0.9 알파
+- 시험한 환경: Claude Code와 Claude 모델. 지금은 Claude에 맞춰 다듬어져 있습니다
 - 라이선스: [MIT](LICENSE)
 - [English](#english)
 
@@ -38,6 +39,8 @@ AI는 세션이 바뀌면 지난번에 바로잡힌 것을 잊습니다. 그래�
 **확인은 기계가, 결정은 사람이.** 점검은 AI에게 판단을 맡기지 않고 정해진 방식으로만 해서 매번 같은 결과가 나옵니다. 사람의 말은 믿을 만한 근거라 빠르게 반영하고, 자동 신호는 오탐이 섞이기 마련이라 천천히 반영합니다. 작업을 멈추게 하는 결정과 되돌리기 어려운 일은 늘 사람이 정합니다. "알아서 해 줘"라고 맡겨도 지우기, 배포, 외부로 보내기 같은 일은 그때 다시 묻습니다.
 
 **어떤 언어, 어떤 환경에서도.** 규칙과 설정은 JSON과 Markdown으로 된 명세이고, 이 엔진은 그 명세를 따르는 참조 구현입니다. 프로젝트가 어떤 언어로 짜였든, Windows든 macOS든 Linux든, Claude Code든 Codex든 Cursor든 같은 원본을 씁니다. 한글 파일 이름과 한국어 검색도 처음부터 챙겼습니다. 개발자가 아니어도 AI에게 무언가를 맡기는 사람이라면 쓸 수 있게 쉬운 말로 알려 주려고 합니다.
+
+**지금은 Claude에 맞춰져 있습니다.** 방향은 위와 같지만, 지금까지의 시험과 측정은 모두 Claude Code와 Claude 모델로 했습니다. 훅, 플러그인, 스킬, 알림 문구도 Claude가 실제로 어떻게 움직이는지 재 보면서 다듬었습니다. Codex나 Cursor 같은 다른 도구도 같은 규칙을 지침 파일(AGENTS.md)로 읽지만, 작업 도중 알림과 바로잡은 말을 규칙으로 남기는 고리는 아직 Claude Code에서만 돕니다. 다른 도구와 다른 모델에서는 재 보지 않았으니, 써 보고 다른 점이 보이면 알려 주세요.
 
 **재지 않은 숫자는 말하지 않는다.** 토큰을 몇 퍼센트 줄인다는 식의 말은, 같은 과제를 규칙을 켜고 끈 채 여러 번 돌려 재고 그 과정까지 공개하기 전에는 하지 않습니다. 처음 잰 결과는 바로 아래에 있습니다.
 
@@ -81,6 +84,7 @@ AI는 세션이 바뀌면 지난번에 바로잡힌 것을 잊습니다. 그래�
 | 작업 전 | 지켜야 할 규칙과 이미 있는 코드를 적은 분량으로 찾기 | `rules brief`, `map` |
 | 작업 중 | 같은 일을 맴돌거나 파일에 덧대기만 할 때 그 자리에서 알리기, 맡긴 일은 경계 안에서 | `hook`, `guard`(Claude Code 플러그인) |
 | 끝낼 때 | 지도·문서·규칙이 실제와 맞는지, 검증 명령이 통과하는지 확인하고, 이 프로젝트가 지는 무게를 한 줄로 보여 주기 | `check`, `verify` |
+| 같은 일이 되풀이될 때 | 되풀이를 찾아 도구로 두고, 쓴 기록을 보며 다듬거나 덜어내기 | `tools` |
 | 되돌아볼 때 | 어디서 토큰이 샜는지, 무엇을 합치고 덜어낼지 | `audit`, `refactor` |
 | 모델을 고를 때 | 일마다 알맞은 등급에서 시작하고, 검증이 실패할 때만 올리기 | `models` |
 | 효과를 잴 때 | 규칙을 켜고 끈 채 같은 과제를 여러 번 돌려 비교 | `bench` |
@@ -196,6 +200,8 @@ spoken feedback → should rule → must rule → automatic check → blocked in
 **Machines check, people decide.** Checks never ask an AI to judge; they are deterministic and give the same result every time. Human words are strong evidence and take effect quickly, while automatic signals always carry some false positives and move slowly. Decisions that stop work, and anything hard to undo, are always made by a person. Even when you say "just do it", deleting, deploying or sending data outside is confirmed at that moment.
 
 **Any language, any environment.** Rules and settings are a JSON and Markdown specification, and this engine is a reference implementation of it. Whatever language your project uses, whether you are on Windows, macOS or Linux, and whether you work with Claude Code, Codex or Cursor, they share one source. Korean file names and Korean search were handled from the start, and we try to speak in plain words so that anyone who hands work to an AI can use it, not only developers.
+
+**For now it is tuned for Claude.** That is the direction, but every test and measurement so far was done with Claude Code and Claude models. The hooks, plugin, skills and the wording of the notes were shaped by measuring how Claude actually behaves. Other tools such as Codex and Cursor read the same rules through the instruction file (AGENTS.md), but in-flight warnings and the loop that turns a correction into a rule run only in Claude Code today. We have not measured other tools or other models, so if you see it behave differently there, please tell us.
 
 **No numbers we have not measured.** Claims such as "saves N% of tokens" wait until the same tasks have been run several times with the rules on and off, and the process is published. The first measurement is right below.
 

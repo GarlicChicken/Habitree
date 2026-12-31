@@ -10,7 +10,8 @@
                       "atis-latch", "frame-link", "artifact-comment-monitor", "artifact-autoreact-ledger",
                       "summary", "custom-title", "agent-name", "progress", "tools-used", "pr-link"],
     "system_tags": ["<command-name>", "<command-message>", "<local-command-stdout>", "<local-command-caveat>",
-                    "<system-reminder>", "<task-notification>", "<bash-input>", "<bash-stdout>", "Caveat:"]
+                    "<system-reminder>", "<task-notification>", "<bash-input>", "<bash-stdout>", "Caveat:",
+                    "This session is being continued", "[Request interrupted"]
   },
   "tool_categories": {
     "read": ["Read", "NotebookRead", "LS"],

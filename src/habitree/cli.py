@@ -18,6 +18,19 @@ def _peek(argv, *names):
     return None
 
 
+def _split_tool_args(argv):
+    """tools add의 '--' 뒤와 tools run <이름> 뒤는 다른 도구의 인자라 해석하지 않고 넘긴다.
+    / Everything after 'tools add … --' or 'tools run <name>' belongs to that tool."""
+    for i in range(len(argv) - 1):
+        if argv[i] == "tools" and argv[i + 1] == "run":
+            rest = argv[i + 3:]
+            return argv[:i + 3], rest[1:] if rest[:1] == ["--"] else rest
+        if argv[i] == "tools" and argv[i + 1] == "add" and "--" in argv[i:]:
+            j = argv.index("--", i)
+            return argv[:j], argv[j + 1:]
+    return argv, []
+
+
 def load_command(name):
     import importlib
     return importlib.import_module(f".commands.{name.replace('-', '_')}", __package__)
@@ -46,6 +59,7 @@ def build_parser(lang):
 def main(argv=None):
     hio.setup_stdio()
     argv = list(sys.argv[1:] if argv is None else argv)
+    argv, extra = _split_tool_args(argv)
     if argv[:1] == ["hook"]:
         # 훅은 빠르고 절대 실패하지 않아야 한다: 다른 명령을 불러오지 않고, 설정이 깨져도 0으로 끝낸다.
         # / Hooks must be fast and never fail: skip loading other commands, exit 0 even on broken config.
@@ -61,6 +75,7 @@ def main(argv=None):
     lang = ctx.lang if ctx else "en"
     parser, mods = build_parser(lang)
     args = parser.parse_args(argv)
+    args.extra = extra
     if not args.command:
         print(tr(DESC, lang) + "\n")
         for name, mod in mods.items():

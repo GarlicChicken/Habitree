@@ -169,8 +169,9 @@ def _read(path, folder, res, sessions, seen_uuid, counter):
             ses.human.append((ts, text, counter[0]))
 
 
-def scan(root, claude_dir=None, folders=None):
-    """이 루트의 세션을 읽는다. folders를 주면 그 폴더만. / Read the sessions of one project."""
+def scan(root, claude_dir=None, folders=None, moved=False):
+    """이 루트의 세션을 읽는다. folders를 주면 그 폴더만. moved면 기록 폴더 이름이 이 루트와 같을 때 cwd가 달라도
+    받는다(프로젝트를 옮기며 기록도 옮긴 경우). / Read the sessions of one project."""
     res = Scan(NAME)
     folders = [Path(f) for f in folders] if folders is not None else \
         candidate_dirs(config_dir(claude_dir) / "projects", root)
@@ -185,8 +186,10 @@ def scan(root, claude_dir=None, folders=None):
                 _read(path, folder, res, sessions, seen_uuid, counter)
             except OSError:
                 continue
+    mine = _encodings(root) if moved else ()
     for sid, ses in sessions.items():
-        if ses.cwd and within(ses.cwd, root):
+        if (ses.cwd and within(ses.cwd, root)) or any(
+                p.name.casefold() in mine for f in ses.files for p in Path(f).parents):
             res.sessions[sid] = ses
         else:
             res.other_cwd += 1
